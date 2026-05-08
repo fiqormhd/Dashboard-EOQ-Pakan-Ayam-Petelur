@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard EOQ - Muhammad Dzulfiqor</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Inter', sans-serif; background-color: #F8FAFC; color: #334155; }
+        /* Kustomisasi scrollbar agar lebih rapi */
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 10px; }
+        ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+        /* Style input form standar yang rapi */
+        .form-input { 
+            width: 100%; height: 38px; padding: 0 12px; font-size: 0.875rem; 
+            border: 1px solid #cbd5e1; border-radius: 6px; background-color: #ffffff;
+            transition: all 0.2s;
+        }
+        .form-input:focus { outline: none; border-color: #0f172a; box-shadow: 0 0 0 2px rgba(15, 23, 42, 0.1); }
+        .label-input { font-size: 0.75rem; font-weight: 600; color: #64748b; text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 4px; display: block; }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+    <header class="bg-[#0f172a] text-white h-14 flex items-center justify-between px-6 sticky top-0 z-50 shadow-sm">
+        <div class="flex items-center gap-3">
+            <img src="https://upload.wikimedia.org/wikipedia/id/2/2d/Undip.png" alt="UNDIP" class="h-8 bg-white p-0.5 rounded">
+            <div class="leading-tight">
+                <h1 class="text-sm font-semibold tracking-wide">EOQ Decision Support System</h1>
+                <p class="text-[10px] text-slate-400">Pemodelan Pembelian Pakan Ayam Petelur</p>
+            </div>
+        </div>
+        <div class="text-right hidden sm:block">
+            <p class="text-xs font-medium">Muhammad Dzulfiqor</p>
+            <p class="text-[10px] text-slate-400">24010123140111</p>
+        </div>
+    </header>
+
+    <main class="flex-1 flex flex-col lg:flex-row max-w-[1400px] w-full mx-auto p-4 gap-6">
+        
+        <aside class="w-full lg:w-[320px] flex-shrink-0 flex flex-col gap-4">
+            
+            <div class="bg-white border border-slate-200 rounded-xl p-5 shadow-sm">
+                <h2 class="text-sm font-bold text-slate-800 mb-4 border-b border-slate-100 pb-2">Parameter Model</h2>
+                
+                <div class="space-y-4">
+                    <div>
+                        <label class="label-input">Permintaan Tahunan (D) - kg</label>
+                        <input type="number" id="inputD" value="1468625" oninput="runSim()" class="form-input">
+                    </div>
+                    <div>
+                        <label class="label-input">Biaya Pesan per Transaksi (S) - Rp</label>
+                        <input type="number" id="inputS" value="1000000" oninput="runSim()" class="form-input">
+                    </div>
+                    
+                    <div class="bg-slate-50 p-3 rounded-lg border border-slate-200">
+                        <label class="label-input text-[#0f172a]">Harga Pakan Aktual (P) - Rp</label>
+                        <input type="number" id="inputP" value="6000" oninput="runSim()" class="form-input border-slate-300 font-semibold text-[#0f172a]">
+                        <div class="grid grid-cols-2 gap-2 mt-2">
+                            <button onclick="stepPrice(500)" class="h-8 bg-slate-200 hover:bg-slate-300 text-slate-700 text-xs font-semibold rounded transition-colors">+500 (Naik)</button>
+                            <button onclick="stepPrice(-500)" class="h-8 bg-slate-200 hover:bg-slate-300 text-slate-700 text-xs font-semibold rounded transition-colors">-500 (Turun)</button>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label class="label-input">Holding (%)</label>
+                            <input type="number" id="inputI" value="12" oninput="runSim()" class="form-input">
+                        </div>
+                        <div>
+                            <label class="label-input">Lead Time</label>
+                            <input type="number" id="inputL" value="3" oninput="runSim()" class="form-input">
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="bg-white border border-slate-200 rounded-xl p-5 shadow-sm">
+                <h2 class="text-sm font-bold text-slate-800 mb-3 border-b border-slate-100 pb-2">Evaluasi Kebijakan</h2>
+                <div>
+                    <label class="label-input">Pembelian Aktual Peternakan (kg)</label>
+                    <input type="number" id="inputActual" value="150000" oninput="runSim()" class="form-input bg-orange-50 border-orange-200 text-orange-800 font-medium">
+                </div>
+            </div>
+
+        </aside>
+
+        <section class="flex-1 flex flex-col gap-4">
+            
+            <div class="bg-[#eff6ff] border border-[#bfdbfe] rounded-xl p-4 shadow-sm flex gap-4 items-start">
+                <div class="bg-blue-600 text-white w-8 h-8 rounded-full flex items-center justify-center flex-shrink-0 mt-1">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" viewBox="0 0 20 20" fill="currentColor">
+                        <path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v3a1 1 0 001 1h1a1 1 0 100-2v-3a1 1 0 00-1-1H9z" clip-rule="evenodd" />
+                    </svg>
+                </div>
+                <div>
+                    <h3 class="text-sm font-bold text-blue-900">Insight & Rekomendasi Strategis</h3>
+                    <p id="insightText" class="text-sm text-blue-800 mt-1 leading-relaxed">Menghitung optimasi persediaan...</p>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+                <div class="bg-white border border-slate-200 rounded-xl p-4 shadow-sm">
+                    <p class="text-[11px] font-semibold text-slate-500 uppercase">EOQ Optimal</p>
+                    <h3 id="outEOQ" class="text-xl font-bold text-[#0f172a] mt-1">---</h3>
+                </div>
+                <div class="bg-white border border-slate-200 rounded-xl p-4 shadow-sm">
+                    <p class="text-[11px] font-semibold text-slate-500 uppercase">Total Biaya (Optimal)</p>
+                    <h3 id="outTC" class="text-xl font-bold text-emerald-600 mt-1">---</h3>
+                </div>
+                <div class="bg-white border border-slate-200 rounded-xl p-4 shadow-sm">
+                    <p class="text-[11px] font-semibold text-slate-500 uppercase">Frekuensi Pembelian</p>
+                    <h3 id="outFreq" class="text-xl font-bold text-[#0f172a] mt-1">---</h3>
+                </div>
+                <div class="bg-white border border-slate-200 rounded-xl p-4 shadow-sm relative overflow-hidden">
+                    <p class="text-[11px] font-semibold text-amber-600 uppercase relative z-10">Reorder Point (ROP)</p>
+                    <h3 id="outROP" class="text-xl font-bold text-amber-700 mt-1 relative z-10">---</h3>
+                    <div class="absolute right-0 top-0 h-full w-2 bg-amber-400"></div>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-4 flex-1">
+                <div class="lg:col-span-2 bg-white border border-slate-200 rounded-xl p-4 shadow-sm flex flex-col">
+                    <h3 class="text-sm font-bold text-slate-800 mb-4">Kurva Trade-off Biaya Persediaan</h3>
+                    <div class="flex-1 relative min-h-[250px]">
+                        <canvas id="costChart"></canvas>
+                    </div>
+                </div>
+                
+                <div class="bg-white border border-slate-200 rounded-xl p-4 shadow-sm flex flex-col">
+                    <h3 class="text-sm font-bold text-slate-800 mb-2">Evaluasi Efisiensi</h3>
+                    <div class="flex-1 relative min-h-[150px] flex items-center justify-center">
+                        <canvas id="pieChart"></canvas>
+                    </div>
+                    <div class="mt-4 pt-4 border-t border-slate-100 text-center">
+                        <p class="text-xs text-slate-500 mb-1">Potensi Penghematan</p>
+                        <h4 id="outSavings" class="text-lg font-bold text-emerald-600">---</h4>
+                        <p id="outPct" class="text-xs font-semibold bg-emerald-50 text-emerald-700 px-2 py-1 rounded inline-block mt-1">---</p>
+                    </div>
+                </div>
+            </div>
+
+        </section>
+    </main>
+
+    <script>
+        // Inisialisasi variabel chart
+        let costChart, pieChart;
+
+        // Fungsi pemformatan angka yang rapi
+        const formatRp = (num) => new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', minimumFractionDigits: 0 }).format(num);
+        const formatKg = (num) => new Intl.NumberFormat('id-ID').format(Math.round(num)) + ' kg';
+        const formatNum = (num) => new Intl.NumberFormat('id-ID').format(Math.round(num));
+
+        // Fungsi untuk tombol harga naik/turun
+        function stepPrice(amount) {
+            const inputP = document.getElementById('inputP');
+            inputP.value = parseInt(inputP.value) + amount;
+            runSim();
+        }
+
+        // Setup awal Chart.js
+        function setupCharts() {
+            // Setup Kurva Trade-off
+            const ctxCost = document.getElementById('costChart').getContext('2d');
+            costChart = new Chart(ctxCost, {
+                type: 'line',
+                data: { labels: [], datasets: [] },
+                options: { 
+                    responsive: true, maintainAspectRatio: false,
+                    interaction: { mode: 'index', intersect: false },
+                    plugins: { legend: { position: 'bottom', labels: { boxWidth: 12, usePointStyle: true, font: { size: 11, family: 'Inter' } } } },
+                    scales: { 
+                        x: { grid: { display: false }, ticks: { font: { size: 10 } } },
+                        y: { grid: { borderDash: [4, 4], color: '#e2e8f0' }, ticks: { font: { size: 10 } } }
+                    }
+                }
+            });
+
+            // Setup Doughnut Chart
+            const ctxPie = document.getElementById('pieChart').getContext('2d');
+            pieChart = new Chart(ctxPie, {
+                type: 'doughnut',
+                data: { labels: ['Biaya Aktual', 'Biaya Optimal'], datasets: [{ data: [1, 1], backgroundColor: ['#f97316', '#10b981'], borderWidth: 0 }] },
+                options: { 
+                    responsive: true, maintainAspectRatio: false, cutout: '75%',
+                    plugins: { legend: { position: 'bottom', labels: { boxWidth: 10, font: { size: 10, family: 'Inter' } } } }
+                }
+            });
+
+            // Jalankan perhitungan awal
+            runSim();
+        }
+
+        // Core logic perhitungan matematis EOQ
+        function runSim() {
+            // 1. Ambil nilai input
+            const D = parseFloat(document.getElementById('inputD').value) || 0;
+            const S = parseFloat(document.getElementById('inputS').value) || 0;
+            const P = parseFloat(document.getElementById('inputP').value) || 0;
+            const i = (parseFloat(document.getElementById('inputI').value) || 0) / 100;
+            const L = parseFloat(document.getElementById('inputL').value) || 0;
+            const Q_act = parseFloat(document.getElementById('inputActual').value) || 0;
+
+            // 2. Hitung EOQ dan Biaya
+            const H = P * i;
+            const EOQ = Math.sqrt((2 * D * S) / H);
+            
+            const TCOptimal = ((D / EOQ) * S) + ((EOQ / 2) * H);
+            const TCActual = ((D / Q_act) * S) + ((Q_act / 2) * H);
+            
+            const Freq = D / EOQ;
+            const ROP = (D / 365) * L;
+            
+            const savings = TCActual - TCOptimal;
+            const savingsPct = (savings / TCActual) * 100;
+
+            // 3. Render ke UI (Panel Angka)
+            document.getElementById('outEOQ').innerText = formatKg(EOQ);
+            document.getElementById('outTC').innerText = formatRp(TCOptimal);
+            document.getElementById('outFreq').innerText = formatNum(Freq) + 'x / thn';
+            document.getElementById('outROP').innerText = formatKg(ROP);
+            document.getElementById('outSavings').innerText = formatRp(savings);
+            document.getElementById('outPct').innerText = savingsPct > 0 ? `Efisiensi ${savingsPct.toFixed(1)}%` : 'Kebijakan Sudah Optimal';
+
+            // 4. Update Insight Teks (Berdasarkan kondisi perhitungan)
+            let insight = "";
+            if (savings > 0) {
+                insight = `Terdapat kesenjangan antara pembelian aktual (<b>${formatKg(Q_act)}</b>) dengan batas optimal rasional (<b>${formatKg(EOQ)}</b>). Dengan menerapkan model EOQ, perusahaan dapat menghindari pemborosan modal kerja dan menghemat biaya hingga <b>${formatRp(savings)}</b> per tahun.`;
+            } else {
+                insight = `Kuantitas pembelian aktual saat ini mendekati batas efiensi matematis. Tetap pantau fluktuasi harga pakan untuk penyesuaian kuantitas di masa mendatang.`;
+            }
+
+            // Tambahkan peringatan fluktuasi
+            if (P > 6000) {
+                insight += ` <br><span class="text-amber-700 mt-2 block"><b>⚠️ Fluktuasi Terdeteksi:</b> Harga pakan naik. Model menyarankan penurunan kuantitas order untuk menekan risiko biaya penyimpanan yang membengkak.</span>`;
+            } else if (P < 6000) {
+                insight += ` <br><span class="text-emerald-700 mt-2 block"><b>💡 Fluktuasi Terdeteksi:</b> Harga pakan turun. Ini adalah peluang matematis untuk meningkatkan kuantitas pembelian guna mengamankan stok.</span>`;
+            }
+            document.getElementById('insightText').innerHTML = insight;
+
+            // 5. Update Kurva Trade-off
+            let labelsQ = [], dataHolding = [], dataOrdering = [], dataTotal = [];
+            let batasBawah = EOQ * 0.2;
+            let batasAtas = Math.max(Q_act * 1.2, EOQ * 2);
+            let step = (batasAtas - batasBawah) / 15;
+
+            for (let q = batasBawah; q <= batasAtas; q += step) {
+                labelsQ.push(formatNum(q / 1000) + 'k');
+                dataHolding.push((q / 2) * H);
+                dataOrdering.push((D / q) * S);
+                dataTotal.push(((D / q) * S) + ((q / 2) * H));
+            }
+
+            costChart.data.labels = labelsQ;
+            costChart.data.datasets = [
+                { label: 'Total Cost', data: dataTotal, borderColor: '#0f172a', borderWidth: 2, pointRadius: 0, tension: 0.4 },
+                { label: 'Holding Cost', data: dataHolding, borderColor: '#10b981', borderDash: [4,4], pointRadius: 0, tension: 0.4 },
+                { label: 'Ordering Cost', data: dataOrdering, borderColor: '#f43f5e', borderDash: [4,4], pointRadius: 0, tension: 0.4 }
+            ];
+            costChart.update();
+
+            // 6. Update Pie Chart (Perbandingan Biaya Total)
+            pieChart.data.datasets[0].data = [TCActual, TCOptimal];
+            pieChart.update();
+        }
+
+        // Eksekusi fungsi saat DOM siap
+        window.addEventListener('DOMContentLoaded', setupCharts);
+    </script>
+</body>
+</html>
